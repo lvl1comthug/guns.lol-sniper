@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>guns.lol Checker - Free OG Sniper</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    h1 {
+      color: #ff3366;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    textarea {
+      width: 100%;
+      max-width: 700px;
+      height: 180px;
+      background: #111;
+      color: #fff;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: monospace;
+      margin: 0 auto 20px;
+      display: block;
+    }
+    button {
+      background: #ff3366;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 10px;
+    }
+    button:hover { background: #ff1a4d; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #results {
+      max-width: 700px;
+      margin: 20px auto;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 200px;
+      max-height: 500px;
+      overflow-y: auto;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    .hit { color: #00ff99; font-weight: bold; }
+    .status { color: #ffcc00; }
+    .center { text-align: center; }
+  </style>
+</head>
+<body>
+
+  <h1>guns.lol OG Checker</h1>
+
+  <div class="center">
+    <textarea id="names" placeholder="Paste names here (one per line)
+Example:
+xyz
+god
+raw
+zzz
+kys"></textarea>
+
+    <button id="start">Start Checking</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <div id="results">
+    Waiting to start... Put some names in the box and hit Start Checking
+  </div>
+
+  <script>
+    const textarea = document.getElementById('names');
+    const startBtn = document.getElementById('start');
+    const clearBtn = document.getElementById('clear');
+    const results = document.getElementById('results');
+
+    let isRunning = false;
+
+    startBtn.onclick = async () => {
+      if (isRunning) return;
+      const input = textarea.value.trim();
+      if (!input) {
+        results.innerHTML = '<span class="status">Please enter some names first.</span>';
+        return;
+      }
+
+      const names = input.split('\n').map(n => n.trim()).filter(Boolean);
+      results.innerHTML = `Checking ${names.length} names...\n\n`;
+      isRunning = true;
+      startBtn.disabled = true;
+
+      let hits = 0;
+
+      for (const name of names) {
+        if (!isRunning) break;
+
+        try {
+          const res = await fetch(`https://guns.lol/${name}`, { 
+            cache: 'no-store',
+            headers: { 'User-Agent': 'Mozilla/5.0 guns-checker' }
+          });
+
+          if (res.status !== 200) continue;
+
+          const text = await res.text();
+
+          if (text.includes('this page is available!') || text.includes('claim this page')) {
+            results.innerHTML += `<span class="hit">✓ ${name} → https://guns.lol/${name}</span>\n`;
+            hits++;
+            results.scrollTop = results.scrollHeight;
+          }
+        } catch (e) {
+          // silent fail - don't spam errors
+        }
+
+        // Small delay to avoid instant rate-limit
+        await new Promise(r => setTimeout(r, 600));
+      }
+
+      results.innerHTML += `\n\nDone! Found ${hits} available names.`;
+      isRunning = false;
+      startBtn.disabled = false;
+    };
+
+    clearBtn.onclick = () => {
+      textarea.value = '';
+      results.innerHTML = 'Waiting to start...';
+      isRunning = false;
+      startBtn.disabled = false;
+    };
+  </script>
+
+</body>
+</html>
